@@ -44,11 +44,13 @@
 
     <div class="cms-field">
       <label for="photo-file">Photo</label>
-      <input type="file" id="photo-file" accept="image/*">
+      <input type="file" id="photo-file" accept="image/*" multiple>
+      <span class="cms-hint">Choosing several at once adds them one after another — fill in each one's details, press Save, and the next will load automatically.</span>
       <button type="button" class="cms-btn cms-btn-secondary" id="photo-drive-btn" style="margin-top:10px">Choose from Google Drive</button>
       <div id="photo-preview-wrap" style="margin-top:12px" hidden>
         <img id="photo-preview" alt="" style="max-width:260px;border-radius:12px;display:block">
       </div>
+      <p class="cms-hint" id="photo-queue-status" style="font-weight:700" hidden></p>
     </div>
 
     <div class="cms-field">
@@ -144,6 +146,17 @@
     var newPhotoBase64 = null, newPhotoFilename = null;
     var markers = []; // [{ number, x, y }]
 
+    // Choosing several photos at once (file picker or Drive) queues the
+    // rest rather than adding them all as one entry — each photo here
+    // is its own separate entry with its own page, caption, etc., so
+    // "add multiple" means "add several one after another without
+    // reopening the picker each time," not a shared multi-photo entry
+    // (that's what the Events form is for instead). See startQueue/
+    // loadQueueNext below.
+    var photoQueue = []; // [{ filename, base64, type }] still waiting
+    var queueTotal = 0;
+    var queuePosition = 0;
+
     document.getElementById("category-intro").textContent = browseMode
       ? "Pick a category to see its photos."
       : "Pick the category this photo belongs in.";
@@ -220,7 +233,17 @@
       }).catch(function (err) { cmsShowError(cmsFriendlyError(err)); });
     }
 
+    // Full reset — a fresh "add a photo" start, including dropping any
+    // queued photos from a previous batch. clearFormFields() below is
+    // the same reset minus the queue, used instead when advancing to
+    // the next photo in a batch (see the save handler).
     function resetForm() {
+      photoQueue = []; queueTotal = 0; queuePosition = 0;
+      hideQueueStatus();
+      clearFormFields();
+    }
+
+    function clearFormFields() {
       currentEntry = null;
       newPhotoBase64 = null; newPhotoFilename = null;
       markers = [];
@@ -239,6 +262,62 @@
       document.getElementById("consent-input").checked = false;
       document.getElementById("delete-btn").hidden = true;
       renderNumberingMarkers();
+    }
+
+    // Puts one already-read photo (filename/base64/mime type) into the
+    // active editing slot — the same preview/numbering-stage/ref-input
+    // work the old single-file and single-Drive-pick handlers each did
+    // inline, now shared so the queue can reuse it for every photo in
+    // a batch, not just the first.
+    function applyPickedPhoto(item) {
+      newPhotoFilename = item.filename;
+      newPhotoBase64 = item.base64;
+      // Drive's single-pick path never returns a MIME type (unlike a
+      // real <input type="file"> File, or Drive's own multi-pick path)
+      // — falls back to guessing PNG vs JPEG from the extension, same
+      // as that path always has.
+      var mime = item.type || (cmsFileExtension(item.filename) === ".png" ? "image/png" : "image/jpeg");
+      var dataUrl = "data:" + mime + ";base64," + item.base64;
+      document.getElementById("photo-preview").src = dataUrl;
+      document.getElementById("photo-preview-wrap").hidden = false;
+      document.getElementById("numbering-stage-img").src = dataUrl;
+      document.getElementById("numbering-section").hidden = false;
+      document.getElementById("ref-input").value = item.filename.replace(/\.[^.]+$/, "");
+    }
+
+    // Starts (or restarts) a batch. Editing an existing entry only ever
+    // replaces its one photo — picking several there would be ambiguous
+    // (replace with which one?), so only the first is used.
+    function startQueue(items) {
+      if (!items.length) return;
+      if (currentEntry) items = items.slice(0, 1);
+      queueTotal = items.length;
+      queuePosition = 0;
+      photoQueue = items;
+      loadQueueNext();
+    }
+
+    // Pulls the next photo off the queue into the active slot, or does
+    // nothing (and hides the status line) once it's empty. Returns
+    // whether there was one, so callers know whether to also move focus
+    // on to the caption field or back to the file picker.
+    function loadQueueNext() {
+      if (!photoQueue.length) { hideQueueStatus(); return false; }
+      var item = photoQueue.shift();
+      queuePosition += 1;
+      applyPickedPhoto(item);
+      showQueueStatus();
+      return true;
+    }
+
+    function showQueueStatus() {
+      var el = document.getElementById("photo-queue-status");
+      if (queueTotal <= 1) { el.hidden = true; return; }
+      el.hidden = false;
+      el.textContent = "Photo " + queuePosition + " of " + queueTotal + " — fill in its details below, then Save, and the next one will load on its own.";
+    }
+    function hideQueueStatus() {
+      document.getElementById("photo-queue-status").hidden = true;
     }
 
     function loadEntryForEdit(category, id) {
@@ -275,17 +354,14 @@
     }
 
     document.getElementById("photo-file").addEventListener("change", function (e) {
-      var file = e.target.files[0];
-      if (!file) return;
-      newPhotoFilename = file.name;
-      cmsReadFileAsBase64(file).then(function (base64) {
-        newPhotoBase64 = base64;
-        var dataUrl = "data:" + (file.type || "image/jpeg") + ";base64," + base64;
-        document.getElementById("photo-preview").src = dataUrl;
-        document.getElementById("photo-preview-wrap").hidden = false;
-        document.getElementById("numbering-stage-img").src = dataUrl;
-        document.getElementById("numbering-section").hidden = false;
-        document.getElementById("ref-input").value = file.name.replace(/\.[^.]+$/, "");
+      var files = Array.prototype.slice.call(e.target.files || []);
+      if (!files.length) return;
+      Promise.all(files.map(function (file) {
+        return cmsReadFileAsBase64(file).then(function (base64) {
+          return { filename: file.name, base64: base64, type: file.type || "image/jpeg" };
+        });
+      })).then(function (items) {
+        startQueue(items);
       });
     });
 
@@ -295,18 +371,17 @@
       btn.disabled = true;
       btn.textContent = "Waiting for you to choose…";
       cmsHideError();
-      googleDrivePickOne().then(function (picked) {
+      // Editing an existing entry only ever replaces its one photo, so
+      // there's no reason to offer multi-select there — everywhere
+      // else, picking several queues the rest (startQueue, above).
+      var picker = currentEntry
+        ? googleDrivePickOne().then(function (one) { return one ? [one] : []; })
+        : googleDrivePickMany();
+      picker.then(function (items) {
         btn.disabled = false;
         btn.textContent = originalText;
-        if (!picked) return; // cancelled — nothing to do
-        newPhotoFilename = picked.filename;
-        newPhotoBase64 = picked.base64;
-        var dataUrl = "data:" + (cmsFileExtension(picked.filename) === ".png" ? "image/png" : "image/jpeg") + ";base64," + picked.base64;
-        document.getElementById("photo-preview").src = dataUrl;
-        document.getElementById("photo-preview-wrap").hidden = false;
-        document.getElementById("numbering-stage-img").src = dataUrl;
-        document.getElementById("numbering-section").hidden = false;
-        document.getElementById("ref-input").value = picked.filename.replace(/\.[^.]+$/, "");
+        if (!items.length) return; // cancelled — nothing to do
+        startQueue(items);
       }).catch(function (err) {
         btn.disabled = false;
         btn.textContent = originalText;
@@ -441,9 +516,15 @@
         saveBtn.disabled = false;
         if (isNew) {
           // Bulk-add friendly: clear the form so another photo in the
-          // same category can be added straight away.
-          resetForm();
-          document.getElementById("photo-file").focus();
+          // same category can be added straight away — if one's
+          // waiting in the queue, load it straight in rather than
+          // sending Dad back to the file picker for every photo.
+          clearFormFields();
+          if (loadQueueNext()) {
+            document.getElementById("caption-input").focus();
+          } else {
+            document.getElementById("photo-file").focus();
+          }
         }
         setTimeout(function () { statusEl.hidden = true; }, 4000);
       }).catch(function (err) {
