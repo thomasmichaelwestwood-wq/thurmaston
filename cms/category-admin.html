@@ -21,8 +21,8 @@
   <p class="cms-breadcrumb"><a href="index.html">← Back to the admin home</a></p>
   <div id="cms-error-banner" hidden></div>
 
-  <h1>Add a photo category</h1>
-  <p class="cms-intro">Every photo belongs to a category, like "Streets &amp; Buildings" or "Sports." Add a new one here if a photo doesn't fit any of the categories below.</p>
+  <h1>Photo categories</h1>
+  <p class="cms-intro">Every photo belongs to a category, like "Streets &amp; Buildings" or "Sports." Add a new one below if a photo doesn't fit any of the existing ones, or remove one that's no longer needed.</p>
 
   <div class="cms-field">
     <label for="label-input">Category name</label>
@@ -58,6 +58,7 @@
     var fileSha = null;
     var categories = [];
     var selectedColor = null;
+    var photoCountBySlug = {}; // how many photos currently sit in each category — removal is blocked while this is above 0
 
     // A few fresh colours not already used by any existing category —
     // shown alongside the taken ones so there's always something new
@@ -67,11 +68,19 @@
     load();
 
     function load() {
+      // A plain, unauthenticated read (matches cms/photos.html's own
+      // browse list) — just needs a per-category count, not anything
+      // that requires signing in to see.
+      var photosPromise = fetch("../data/photos.json").then(function (res) { return res.ok ? res.json() : []; }).catch(function () { return []; });
       cmsGetFile(FILE_PATH, token).then(function (file) {
-        if (!file) { categories = []; fileSha = null; render(); return; }
+        if (!file) { categories = []; fileSha = null; return photosPromise; }
         fileSha = file.sha;
         var data = JSON.parse(file.content);
         categories = data.categories || [];
+        return photosPromise;
+      }).then(function (photos) {
+        photoCountBySlug = {};
+        (photos || []).forEach(function (p) { photoCountBySlug[p.category] = (photoCountBySlug[p.category] || 0) + 1; });
         render();
       }).catch(function (err) { cmsShowError(cmsFriendlyError(err)); });
     }
@@ -105,14 +114,62 @@
 
     function renderExistingList() {
       var listEl = document.getElementById("existing-list");
-      listEl.innerHTML = categories.map(function (c) {
+      listEl.innerHTML = categories.map(function (c, i) {
+        var count = photoCountBySlug[c.slug] || 0;
         return (
           '<li class="cms-color-list-row">' +
             '<span class="cms-color-swatch cms-color-swatch-static" style="background:' + escapeAttr(c.color) + '" aria-hidden="true"></span>' +
             '<span class="cms-entry-title">' + escapeHtml(c.label) + "</span>" +
+            '<span class="cms-entry-meta">' + count + (count === 1 ? " photo" : " photos") + "</span>" +
+            '<a class="cms-entry-edit" href="#" data-index="' + i + '" style="color:#9b2c2c">Remove</a>' +
           "</li>"
         );
       }).join("");
+      Array.prototype.forEach.call(listEl.querySelectorAll("a[data-index]"), function (a) {
+        a.addEventListener("click", function (e) {
+          e.preventDefault();
+          removeCategory(Number(a.dataset.index));
+        });
+      });
+    }
+
+    // Blocked outright while any photo is still filed under this
+    // category, rather than offering to bulk-reassign them — that's a
+    // real feature of its own (move them where? all to one category?
+    // pick per photo?) that wasn't asked for here. Dad moves them by
+    // hand first, via "Edit or remove a photo," the same way he'd fix
+    // any other misfiled photo.
+    function removeCategory(index) {
+      var c = categories[index];
+      if (!c) return;
+      var count = photoCountBySlug[c.slug] || 0;
+      if (count > 0) {
+        cmsShowError(
+          count + (count === 1 ? " photo is" : " photos are") + ' still filed under "' + c.label +
+          '" — move ' + (count === 1 ? "it" : "them") + ' to another category first (via "Edit or remove a photo"), then remove this category.'
+        );
+        return;
+      }
+      if (!confirm('Remove the "' + c.label + '" category? This can\'t be undone.')) return;
+      cmsHideError();
+
+      categories.splice(index, 1);
+      var statusEl = document.getElementById("save-status");
+      statusEl.hidden = false;
+      statusEl.className = "cms-status cms-status-pending";
+      statusEl.textContent = "Removing…";
+      var content = JSON.stringify({ categories: categories }, null, 2) + "\n";
+      cmsPutTextFile(FILE_PATH, content, "Remove photo category: " + c.label, token, fileSha).then(function (result) {
+        if (result && result.content && result.content.sha) fileSha = result.content.sha;
+        statusEl.className = "cms-status cms-status-ok";
+        statusEl.textContent = "Removed.";
+        render();
+        setTimeout(function () { statusEl.hidden = true; }, 3000);
+      }).catch(function (err) {
+        statusEl.hidden = true;
+        categories.splice(index, 0, c); // put it back — the save didn't actually happen
+        cmsShowError(cmsFriendlyError(err));
+      });
     }
 
     document.getElementById("save-btn").addEventListener("click", function () {
