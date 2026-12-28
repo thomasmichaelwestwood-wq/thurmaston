@@ -1,5 +1,23 @@
 [
   {
+    "src": "/images/photos/events/20261228111554-island.png",
+    "caption": "island",
+    "personName": "lynn",
+    "category": "events",
+    "date": "2026",
+    "credit": "",
+    "coords": "",
+    "location": "",
+    "history": "blah blah",
+    "consentNoted": true,
+    "ref": "Designer (5)",
+    "refSource": "Designer (5).png",
+    "placeId": "",
+    "id": "20261228111554-island",
+    "addedAt": "2026-12-28T11:15:56.449Z",
+    "numberedPeople": ""
+  },
+  {
     "src": "/images/photos/events/20261228111511-shop.png",
     "caption": "shop",
     "personName": "",
