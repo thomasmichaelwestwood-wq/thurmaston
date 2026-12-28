@@ -20,7 +20,20 @@
 <main class="cms-main">
   <div id="cms-error-banner" hidden></div>
 
-  <div id="signin-view">
+  <div id="gate-view">
+    <h1>Admin access</h1>
+    <p class="cms-intro">Enter the admin password to continue.</p>
+    <form id="gate-form">
+      <div class="cms-field">
+        <label for="gate-password">Password</label>
+        <input type="password" id="gate-password" autocomplete="current-password">
+      </div>
+      <p class="cms-status cms-status-error" id="gate-error" hidden>That's not right — please try again.</p>
+      <button type="submit" class="cms-btn cms-btn-primary">Continue</button>
+    </form>
+  </div>
+
+  <div id="signin-view" hidden>
     <h1>Sign in to make changes</h1>
     <p class="cms-intro">Use the same GitHub account you've always signed in with.</p>
     <button type="button" class="cms-btn cms-btn-primary" id="signin-btn">Sign in with GitHub</button>
@@ -45,11 +58,59 @@
 <script src="../admin/cms-auth.js"></script>
 <script src="../admin/cms-core.js"></script>
 <script>
+  // A simple password gate in front of the admin's own GitHub sign-in —
+  // not real security (anyone who opens this file in a browser can
+  // read the password below, same honest trade-off as
+  // js/coming-soon.js's homepage gate), but it stops a random visitor
+  // who finds /cms/ from even seeing the "Sign in with GitHub" button,
+  // let alone getting anywhere with it. The real access control is
+  // still that sign-in itself — only Dad's GitHub account can actually
+  // save anything, gate or no gate. To change the password, edit the
+  // line below; it takes effect immediately, no redeploy needed beyond
+  // this one file.
+  //
+  // Unlike the homepage gate (sessionStorage — asks again every time
+  // the tab's closed and reopened, deliberately, since that one's meant
+  // for casual public visitors), this uses localStorage: Dad comes back
+  // to the admin across many separate days, and re-typing a password
+  // every single visit would be exactly the kind of friction this
+  // whole CMS was built to avoid.
+  var CMS_GATE_PASSWORD = "thurmaston-admin-2026";
+  var CMS_GATE_KEY = "thurmaston-cms-gate-unlocked";
+
   document.addEventListener("DOMContentLoaded", function () {
     cmsInitShell();
     render();
 
+    function isGateUnlocked() {
+      try { return localStorage.getItem(CMS_GATE_KEY) === "1"; } catch (e) { return false; }
+    }
+
+    document.getElementById("gate-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var input = document.getElementById("gate-password");
+      var error = document.getElementById("gate-error");
+      if (input.value === CMS_GATE_PASSWORD) {
+        try { localStorage.setItem(CMS_GATE_KEY, "1"); } catch (e) {}
+        error.hidden = true;
+        input.value = "";
+        render();
+      } else {
+        error.hidden = false;
+        input.value = "";
+        input.focus();
+      }
+    });
+
     function render() {
+      var unlocked = isGateUnlocked();
+      document.getElementById("gate-view").hidden = unlocked;
+      if (!unlocked) {
+        document.getElementById("signin-view").hidden = true;
+        document.getElementById("home-view").hidden = true;
+        document.getElementById("cms-signout-btn").hidden = true;
+        return;
+      }
       var token = cmsGetToken();
       document.getElementById("signin-view").hidden = !!token;
       document.getElementById("home-view").hidden = !token;
