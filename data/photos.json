@@ -1,5 +1,23 @@
 [
   {
+    "src": "/images/photos/events/20261228111511-shop.png",
+    "caption": "shop",
+    "personName": "",
+    "category": "events",
+    "date": "",
+    "credit": "",
+    "coords": "",
+    "location": "",
+    "history": "blah",
+    "consentNoted": false,
+    "ref": "Designer (7)",
+    "refSource": "Designer (7).png",
+    "placeId": "",
+    "id": "20261228111511-shop",
+    "addedAt": "2026-12-28T11:15:14.085Z",
+    "numberedPeople": ""
+  },
+  {
     "src": "/images/photos/sports/20261021154952-magpies.jpg",
     "caption": "Thurmaston Magpies Under 14s",
     "personName": "",
