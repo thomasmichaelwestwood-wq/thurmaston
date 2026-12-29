@@ -114,6 +114,25 @@ document.addEventListener("DOMContentLoaded", function () {
   // punctuation the filename contains.
   function setCategoryTileImages() {
     if (!filterEl) return;
+
+    // The small coloured dot next to each tile's label — one per-tile
+    // custom property, read from data/categories.json rather than
+    // hardcoded here a second time (see CLAUDE.md's "Photo categories"
+    // section on why there's only ever one source for this). Runs
+    // independently of the photo-fetching below; neither waits on the
+    // other, since a tile can show its colour before its photo loads
+    // (or vice versa) with no visible inconsistency either way.
+    if (typeof CATEGORIES_DATA_PROMISE !== "undefined") {
+      CATEGORIES_DATA_PROMISE.then(function (categories) {
+        var colorBySlug = {};
+        categories.forEach(function (c) { colorBySlug[c.slug] = c.color; });
+        Array.prototype.forEach.call(filterEl.querySelectorAll("[data-category]"), function (btn) {
+          var color = colorBySlug[btn.dataset.category];
+          if (color) btn.style.setProperty("--tile-dot-color", color);
+        });
+      });
+    }
+
     var latestByCategory = {};
     allPhotos.forEach(function (photo) {
       if (!latestByCategory[photo.category]) latestByCategory[photo.category] = photo;

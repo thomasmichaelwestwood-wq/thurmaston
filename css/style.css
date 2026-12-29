@@ -1998,47 +1998,77 @@ a.chronology-year:hover { text-decoration: underline; }
 .photo-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
+  gap: 16px;
   margin-bottom: 20px;
 }
-/* Title sits below the photo, not overlaid on top of it — was an
-   absolutely-positioned label over the image (plus a darkening
-   gradient just so the text stayed legible over an unpredictable
-   photo); requested explicitly as clearer to read. Each tile is now a
-   flex column: .photo-filter-photo (the aspect-ratio image box —
-   js/photos.js sets its background-image, not the <a>'s own anymore)
-   above, .photo-filter-label (plain flow text, own solid background)
-   below. */
+/* "Mounted print" look, from the homepage redesign mockup — a plain
+   white card with a visible border (like a print mounted behind a
+   white mat), not a photo bleeding to the tile's own edges with a
+   solid colour bar for the label (the previous version here). Title
+   sits below the photo either way — that part predates this change
+   and is unaffected, see the (now superseded) note this comment
+   replaced for why. Each tile is a flex column: .photo-filter-photo
+   (the aspect-ratio image box — js/photos.js sets its background-image)
+   above, .photo-filter-label (now plain text with a small coloured dot,
+   not its own background bar) below. */
 .photo-filters a {
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 3px solid transparent;
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 8px 8px 12px;
   text-decoration: none;
   font-family: var(--font-body);
   box-shadow: var(--shadow);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
+/* A scattered, pinned-to-a-noticeboard feel — alternating a few tiles
+   a degree off square, not every single one (would read as chaotic,
+   not candid) and not a hand-picked set (so it still applies cleanly
+   to however many tiles there are, including any extra category
+   js/main.js's initExtraPhotoFilters() appends beyond the 13 here).
+   Hover straightens the tile back to square *and* lifts it — the
+   :hover rule's own transform intentionally replaces the base rotation
+   rather than adding to it, like picking a photo up off the board to
+   look closer rather than just nudging it. */
+.photo-filters a:nth-child(3n+1) { transform: rotate(-1deg); }
+.photo-filters a:nth-child(3n) { transform: rotate(1deg); }
 .photo-filter-photo {
   aspect-ratio: 3/2;
+  border-radius: 2px;
   background-color: var(--green-100);
   background-size: cover;
   background-position: center;
 }
 .photo-filter-label {
-  color: #fff;
-  background: var(--green-900);
-  font-weight: 600;
-  font-size: 0.85rem;
-  text-align: center;
-  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 12px 4px 0;
+}
+/* Colour set per-tile from data/categories.json via a CSS custom
+   property (js/photos.js's setCategoryTileImages, same place the
+   photo itself gets set) rather than hardcoding 13+ colours here a
+   second time — this project's one-source-of-truth rule for category
+   data, see CLAUDE.md's "Photo categories" section. */
+.photo-filter-label::before {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--tile-dot-color, var(--green-700));
 }
 .photo-filters a:hover {
-  border-color: rgba(255,255,255,0.6);
-  transform: translateY(-2px);
+  transform: translateY(-3px) rotate(0deg);
   box-shadow: var(--shadow-lg);
+  border-color: var(--gold-600);
 }
 
 .photo-grid {

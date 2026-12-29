@@ -183,6 +183,7 @@ function initExtraPhotoFilters() {
       var a = document.createElement("a");
       a.href = "category.html?cat=" + encodeURIComponent(c.slug);
       a.dataset.category = c.slug;
+      a.style.setProperty("--tile-dot-color", c.color);
       var photoSpan = document.createElement("span");
       photoSpan.className = "photo-filter-photo";
       var photo = latestByCategory[c.slug];
