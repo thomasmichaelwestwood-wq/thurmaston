@@ -32,18 +32,30 @@
 </header>
 
 <main id="main">
-  <section class="page-hero">
-    <div class="container">
+  <!--
+    Plain text banner by default (a Story page with no photo of its
+    own) — becomes a full-bleed photo hero the moment renderPhotoHero()
+    unhides #place-hero-media and adds .has-photo, for the overwhelming
+    majority of visits (every ?photo=ID one). One heading/breadcrumb
+    either way, not two, so there's never a duplicate <h1>.
+  -->
+  <div class="place-hero" id="place-hero">
+    <div class="place-hero-media" id="place-hero-media" hidden>
+      <img id="place-hero-img" alt="">
+      <div class="place-hero-scrim"></div>
+      <span class="place-photo-panel-zoom-hint">🔍 Click to zoom</span>
+    </div>
+    <div class="place-hero-content container">
       <div class="breadcrumb"><a href="index.html">Home</a> / <span id="place-crumb">…</span></div>
       <h1 id="place-heading">…</h1>
       <a class="place-back-link" id="place-back-link" href="#" hidden>← Back to the archive</a>
     </div>
-  </section>
+  </div>
 
   <section class="content-section container">
     <a class="place-location-banner" id="place-location-banner" href="#" hidden></a>
     <a class="place-location-banner" id="place-chronology-banner" href="#" hidden></a>
-    <div class="place-photo-panel" id="place-photo-panel" hidden></div>
+    <div class="place-photo-facts" id="place-photo-facts" hidden></div>
     <div class="place-names-panel card" id="place-names-panel" hidden>
       <h3>Know who's in this photo?</h3>
       <p class="place-names-intro">Add a name for anyone you recognise below, then press Save. Someone from the team will check it before it's added.</p>

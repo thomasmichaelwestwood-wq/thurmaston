@@ -3,7 +3,10 @@ document.addEventListener("DOMContentLoaded", function () {
   var notFoundEl = document.getElementById("place-not-found");
   var headingEl = document.getElementById("place-heading");
   var crumbEl = document.getElementById("place-crumb");
-  var photoPanelEl = document.getElementById("place-photo-panel");
+  var heroEl = document.getElementById("place-hero");
+  var heroMediaEl = document.getElementById("place-hero-media");
+  var heroImgEl = document.getElementById("place-hero-img");
+  var factsEl = document.getElementById("place-photo-facts");
   var namesPanelEl = document.getElementById("place-names-panel");
   var namesListEl = document.getElementById("place-names-list");
   var namesSaveBtn = document.getElementById("place-names-save-btn");
@@ -89,7 +92,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (primaryPhoto) {
       renderLocationBanner(primaryPhoto, photos);
       renderChronologyBanner(primaryPhoto);
-      renderPhotoPanel(primaryPhoto);
+      renderPhotoHero(primaryPhoto);
+      renderPhotoFacts(primaryPhoto);
       renderHistorySection(primaryPhoto);
       renderKnowMore(primaryPhoto);
       renderDownloadPdf(primaryPhoto, page);
@@ -110,35 +114,55 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Every photo's own page now — not just ones with a hand-written
   // story — so this is the primary way a photo is viewed on the site,
-  // not an add-on to a story page. Mirrors what the old lightbox
-  // showed (caption, date/location, category/credit, ref).
-  function renderPhotoPanel(photo) {
-    if (!photoPanelEl) return;
+  // not an add-on to a story page. Replaces the old green text banner
+  // AND the separate dark-glass photo+caption panel below it with one
+  // full-bleed photo doing both jobs: the caption becomes the page's
+  // own <h1>, overlaid directly on the photo, instead of the same
+  // image appearing twice. #place-hero itself still renders the plain
+  // green-banner look by default (a Story page with no primaryPhoto at
+  // all never calls this) — adding .has-photo and revealing
+  // #place-hero-media is what switches it over.
+  //
+  // Deliberately NOT cropped (no object-fit/max-height) — the image is
+  // shown at its own natural aspect ratio, full width. A numbered
+  // marker's {x, y} is a plain percentage of the uploaded photo's own
+  // dimensions (see renderNumberedPeople below); cropping the hero to a
+  // fixed shape would shift which part of the photo sits under a given
+  // percentage, silently misplacing every marker on any photo whose
+  // aspect ratio doesn't match the crop. Letting the hero's height vary
+  // per photo instead keeps that math exact for every photo, no
+  // special-casing needed.
+  function renderPhotoHero(photo) {
+    if (!heroEl || !heroMediaEl || !heroImgEl) return;
+    heroImgEl.src = photo.src;
+    heroImgEl.alt = photo.caption || "";
+    heroMediaEl.hidden = false;
+    heroEl.classList.add("has-photo");
+    renderZoomableImage(photo);
+    renderNumberedPeople(photo);
+  }
+
+  // The facts that used to sit in the photo panel's own info column —
+  // category, date, location, credit, ref, the mini-map — now a plain
+  // line underneath the hero instead of a second dark-glass box next
+  // to the photo. The caption itself isn't repeated here: it's already
+  // the page's <h1>, above.
+  function renderPhotoFacts(photo) {
+    if (!factsEl) return;
     var cat = (typeof MAP_CATEGORIES !== "undefined" && MAP_CATEGORIES[photo.category]) ? MAP_CATEGORIES[photo.category].label : photo.category;
-    var metaParts = [cat];
-    if (photo.credit && photo.credit !== "—") metaParts.push("Credit: " + photo.credit);
+    var factParts = [cat, photo.date, photo.location];
+    if (photo.credit && photo.credit !== "—") factParts.push("Credit: " + photo.credit);
     var hasLocation = typeof photo.lat === "number" && typeof photo.lng === "number";
     var mapUrl = "map.html?photo=" + encodeURIComponent(photo.id);
 
-    photoPanelEl.innerHTML =
-      '<div class="place-photo-panel-media">' +
-        '<img src="' + escapeAttr(photo.src) + '" alt="' + escapeHtml(photo.caption) + '" loading="lazy">' +
-        '<span class="place-photo-panel-zoom-hint">🔍 Click to zoom</span>' +
-      "</div>" +
-      '<div class="place-photo-panel-info">' +
-        '<p class="place-photo-panel-caption">' + escapeHtml(photo.caption) + "</p>" +
-        '<p class="place-photo-panel-datelocation">' + escapeHtml([photo.date, photo.location].filter(Boolean).join(" · ")) + "</p>" +
-        '<p class="place-photo-panel-meta">' + escapeHtml(metaParts.filter(Boolean).join(" · ")) + "</p>" +
-        (photo.ref ? '<p class="place-photo-panel-ref">Ref: ' + escapeHtml(photo.ref) + "</p>" : "") +
-        (hasLocation ? '<div class="place-mini-map" id="place-mini-map"></div>' : "") +
-        (hasLocation ? '<a class="place-photo-panel-link" href="' + escapeAttr(mapUrl) + '">Explore the full map →</a>' : "") +
-      "</div>";
-    photoPanelEl.hidden = false;
-    photoPanelEl.classList.add("visible");
+    factsEl.innerHTML =
+      '<p class="place-photo-facts-text">' + escapeHtml(factParts.filter(Boolean).join(" · ")) + "</p>" +
+      (photo.ref ? '<p class="place-photo-panel-ref">Ref: ' + escapeHtml(photo.ref) + "</p>" : "") +
+      (hasLocation ? '<div class="place-mini-map" id="place-mini-map"></div>' : "") +
+      (hasLocation ? '<a class="place-photo-panel-link" href="' + escapeAttr(mapUrl) + '">Explore the full map →</a>' : "");
+    factsEl.hidden = false;
 
     if (hasLocation) renderMiniMap(photo, mapUrl);
-    renderZoomableImage(photo);
-    renderNumberedPeople(photo);
   }
 
   // A group photo can have people numbered for identification — stored
@@ -153,7 +177,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // requested explicitly, after an earlier per-marker-popover version,
   // as "the same way" viewers and Dad should both be able to add names.
   function renderNumberedPeople(photo) {
-    var mediaEl = photoPanelEl.querySelector(".place-photo-panel-media");
+    var mediaEl = heroMediaEl;
     var points;
     try {
       points = photo.numberedPeople ? JSON.parse(photo.numberedPeople) : [];
@@ -319,7 +343,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // listeners every time the overlay is reopened.
   var zoomInstance = null;
   function renderZoomableImage(photo) {
-    var trigger = photoPanelEl.querySelector(".place-photo-panel-media img");
+    var trigger = heroImgEl;
     if (!trigger || !zoomOverlay || typeof panzoom === "undefined") return;
 
     trigger.setAttribute("role", "button");

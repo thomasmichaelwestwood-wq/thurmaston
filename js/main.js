@@ -92,22 +92,27 @@ function initHero() {
     });
 }
 
-// The homepage hero's Village Chronology card shows a handful of
-// clickable "notable year" chips, not the chronology's full entry text
-// or its whole era browser — CLAUDE.md already documents that a full
-// chronology-on-the-homepage layout was considered and rejected once,
-// since this site was deliberately redesigned to stay photo-archive-
-// first rather than stacking several competing attractions on the
-// front page; showing full prose here would quietly reintroduce that,
-// just relocated into the hero. Chips are the middle ground: glanceable,
-// interactive, and reuse the exact year.html?year=X deep link (js/year.js)
-// already built.
+// The homepage's own "900+ years of history" section (#chronology-strip,
+// below the hero now — used to be a second card squeezed into the hero
+// itself) shows a handful of clickable "notable year" entries, not the
+// chronology's full entry text or its whole era browser — CLAUDE.md
+// already documents that a full chronology-on-the-homepage layout was
+// considered and rejected once, since this site was deliberately
+// redesigned to stay photo-archive-first rather than stacking several
+// competing attractions on the front page; showing full prose here
+// would quietly reintroduce that. A handful of sampled years, each with
+// one line of its own real text, is the same middle ground as before
+// (glanceable, not the full ~130-entry list), just with a bit more room
+// to show each one properly now that it has a full-width section to
+// itself instead of a narrow hero card. Still reuses the exact
+// year.html?year=X deep link (js/year.js) already built.
 //
 // Sampled by even index spacing across the sorted list (not a
 // hand-picked "featured" set) so it always spans earliest-to-most-
 // recent with no new field needed in the data or the CMS. No-ops
-// silently if the fetch is slow or fails — the card's own copy and CTA
-// button are static HTML, so the only thing ever missing is the chips.
+// silently if the fetch is slow or fails — the section's own heading,
+// lede and CTA link are static HTML, so the only thing ever missing is
+// the year entries themselves.
 function initHeroChronology() {
   var listEl = document.getElementById("hero-chronology-years");
   if (!listEl) return;
@@ -117,14 +122,14 @@ function initHeroChronology() {
     if (dated.length === 0) return;
     dated.sort(function (a, b) { return a.sortYear - b.sortYear; });
 
-    var count = Math.min(4, dated.length);
+    var count = Math.min(6, dated.length);
     var picks = [];
     for (var i = 0; i < count; i++) {
       var idx = count === 1 ? 0 : Math.round((i * (dated.length - 1)) / (count - 1));
       picks.push(dated[idx]);
     }
     // A short list can round two sample points to the same index —
-    // drop the repeat rather than showing the same year chip twice.
+    // drop the repeat rather than showing the same year twice.
     var seenYears = {};
     picks = picks.filter(function (e) {
       if (seenYears[e.sortYear]) return false;
@@ -133,7 +138,14 @@ function initHeroChronology() {
     });
 
     listEl.innerHTML = picks.map(function (e) {
-      return '<li><a class="chip" href="year.html?year=' + encodeURIComponent(e.sortYear) + '">' + escapeHtml(e.year) + "</a></li>";
+      var snippet = e.text.length > 70 ? e.text.slice(0, 70).trim() + "…" : e.text;
+      return (
+        "<li>" +
+          '<a class="chronology-strip-year" href="year.html?year=' + encodeURIComponent(e.sortYear) + '">' + escapeHtml(e.year) + "</a>" +
+          '<span class="chronology-strip-dot" aria-hidden="true"></span>' +
+          '<span class="chronology-strip-text">' + escapeHtml(snippet) + "</span>" +
+        "</li>"
+      );
     }).join("");
   });
 }

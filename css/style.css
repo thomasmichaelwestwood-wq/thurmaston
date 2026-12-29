@@ -16,12 +16,31 @@
   src: url("../fonts/manrope-variable.woff2") format("woff2");
 }
 
+/* Self-hosted the same way as the two above (downloaded once from
+   Google Fonts, kept locally) rather than linked at runtime — this
+   site has no external font/script dependencies anywhere else, and a
+   single-weight heading face doesn't need to be an exception. Used
+   deliberately narrowly: the homepage hero's <h1>, the two homepage
+   section headings next to it, and a photo's own page's <h1> — the
+   handful of spots the approved redesign mockups actually showed, not
+   every heading sitewide (that's a bigger, separate decision). */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/fraunces-600.woff2") format("woff2");
+}
+
 :root {
   --green-900: #1f4d3a;
   --green-700: #2c6b4f;
   --green-100: #e7efe6;
   --gold-600: #b9822f;
   --gold-100: #f6ead2;
+  /* New accent from the homepage/place.html redesign — used sparingly
+     (small dots, one or two links), not a wholesale palette change. */
+  --terracotta-600: #a65d3a;
   --cream: #faf6ee;
   --paper: #ffffff;
   --ink: #22281f;
@@ -56,6 +75,7 @@
   --glass-bg-green-strong: rgba(31, 77, 58, 0.92);
   --font-head: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
   /* Spacing scale (4px rhythm) — used on new/touched selectors only;
      not retrofitted onto every existing hand-picked padding/margin
      value in the file, that's a separate, deliberately deferred pass. */
@@ -483,16 +503,9 @@ html.unlocked #coming-soon-gate { display: none; }
 .hero {
   position: relative;
   color: #fff;
-  display: flex;
-  align-items: center;
 }
 
-@media (min-width: 980px) {
-  .hero { min-height: clamp(560px, 62vh, 720px); }
-}
-
-/* Full-bleed backdrop (was a flexed, fixed-aspect side panel) — fills
-   the whole .hero regardless of its height. */
+/* Full-bleed backdrop — fills the whole .hero regardless of its height. */
 .hero-media {
   position: absolute;
   inset: 0;
@@ -513,76 +526,56 @@ html.unlocked #coming-soon-gate { display: none; }
 }
 .hero-slide.active { opacity: 1; }
 
-/* Green-tinted, not black/grey — keeps the overlay on-palette while it
-   does its actual job (card text staying legible over whatever photo
-   is live). Directional so more of the photo reads clearly on the
-   right, under the smaller chronology card, than under the denser
-   text of the main card on the left. */
+/* Vertical, bottom-weighted — replaces the old diagonal two-card scrim
+   now that the hero holds one block of content anchored bottom-left
+   (the second, chronology-teaser card moved out of the hero entirely —
+   see #chronology-strip below), not two cards spread across its width. */
 .hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, rgba(31, 77, 58, 0.82) 0%, rgba(31, 77, 58, 0.55) 45%, rgba(31, 77, 58, 0.2) 100%);
+  background: linear-gradient(180deg, rgba(14, 17, 13, 0.4) 0%, rgba(14, 17, 13, 0.3) 30%, rgba(14, 17, 13, 0.6) 55%, rgba(14, 17, 13, 0.94) 100%);
 }
 
 .hero-inner {
   position: relative;
   z-index: 1;
   width: 100%;
+  min-height: clamp(460px, 58vh, 640px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   padding-top: var(--space-8);
   padding-bottom: var(--space-8);
 }
 
-.hero-cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: var(--space-7);
-  align-items: start;
-}
-
-.hero-card {
-  background: var(--glass-bg-green);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border-dark);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
-  padding: clamp(24px, 3vw, 40px);
-}
-
-.eyebrow {
-  font-family: var(--font-head);
-  font-weight: 700;
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.hero-eyebrow {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.95rem;
   color: var(--gold-100);
-  margin: 0 0 8px;
+  margin: 0 0 10px;
 }
 
-.hero-card-main h1 {
+.hero-inner h1 {
+  font-family: var(--font-serif);
   color: #fff;
-  font-weight: 800;
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-  margin-bottom: 0.25em;
-}
-
-.hero-subtitle {
-  font-size: 1.1rem;
-  margin: 0 0 12px;
-  color: #f2f0e6;
+  font-weight: 600;
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  line-height: 1.05;
+  margin: 0 0 14px;
 }
 
 .hero-lede {
-  font-size: 0.95rem;
-  line-height: 1.5;
-  max-width: 46em;
-  margin: 0 0 18px;
+  font-size: 1rem;
+  line-height: 1.55;
+  max-width: 44em;
+  margin: 0 0 22px;
   color: #d9e6db;
 }
 
 .hero-search {
   position: relative;
-  max-width: 420px;
+  max-width: 460px;
   margin: 0 0 20px;
 }
 
@@ -653,47 +646,78 @@ html.unlocked #coming-soon-gate { display: none; }
   flex-wrap: wrap;
 }
 
-.hero-chronology-title {
-  color: #fff;
-  font-size: var(--text-lg);
-  margin: 0 0 8px;
+/* Village Chronology teaser — moved out of the hero entirely into its
+   own full-width section right below it (was a second glass card
+   competing with the main one for attention above the fold). Still
+   the same "glanceable sample + one CTA to the real page" restraint
+   as before (see CLAUDE.md's "Homepage: photo-archive-first" and the
+   chronology section below it) — js/main.js's initHeroChronology()
+   still does the same even-sampling-across-the-timeline logic, just
+   renders a few more of them (6, up from 4) into this wider strip
+   instead of a handful of pill chips in a narrow card, and each now
+   carries one line of that year's own text alongside it. */
+#chronology-strip { padding-top: var(--space-8); padding-bottom: var(--space-7); }
+.chronology-strip-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 6px;
 }
-
-.hero-chronology-lede {
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: #d9e6db;
-  margin: 0 0 var(--space-4);
+.chronology-strip-head h2 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--green-900);
+  margin: 0;
 }
-
-.hero-chronology-years {
+.chronology-strip-link {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--terracotta-600);
+  white-space: nowrap;
+}
+.chronology-strip-link:hover { color: var(--green-900); }
+.chronology-strip-lede {
+  color: var(--ink-soft);
+  margin: 0 0 var(--space-7);
+  max-width: 640px;
+}
+.chronology-strip-years {
   list-style: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-5);
-  padding: 0;
+  gap: var(--space-7);
+  overflow-x: auto;
+  padding: 0 0 6px;
+  margin: 0;
 }
-
-/* .chip's base look (light bg, dark text/border) is built for a light
-   page background — inverted here for the dark glass card it sits on,
-   same two states (rest/hover) as everywhere else .chip is used. */
-.hero-chronology-years .chip {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.35);
-  color: #fff;
+.chronology-strip-years li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 128px;
+  text-align: center;
+  flex: none;
 }
-.hero-chronology-years .chip:hover {
-  background: #fff;
+.chronology-strip-year {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: 1.3rem;
   color: var(--green-900);
-  border-color: #fff;
+  text-decoration: none;
 }
-
-@media (max-width: 980px) {
-  .hero-cards {
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
-  }
+.chronology-strip-year:hover { color: var(--terracotta-600); }
+.chronology-strip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--terracotta-600);
+  margin: 10px 0;
+}
+.chronology-strip-text {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
 }
 
 @media (max-width: 640px) {
@@ -1375,33 +1399,65 @@ a.chronology-year:hover { text-decoration: underline; }
    the photo's lightbox shows (name, date/location, category/credit,
    history, ref), so the story page doesn't make you go find the photo
    again to see it. */
-.place-photo-panel {
-  display: none;
-  max-width: 900px;
-  margin: 0 auto 36px;
+/* The old flat green page-hero banner's own look — kept as the plain
+   default here (a Story page with no primaryPhoto never gets
+   .has-photo added, see js/place.js's renderPhotoHero), and overridden
+   below the moment there's a real photo to show, which is the
+   overwhelming majority of visits (every ?photo=ID one). One heading/
+   breadcrumb either way — see place.html, which no longer has two. */
+.place-hero {
+  position: relative;
   background: var(--glass-bg-green);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border-dark);
   color: #fff;
-  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-lg);
 }
-.place-photo-panel.visible { display: flex; align-items: flex-start; }
-.place-photo-panel-media {
-  position: relative;
-  flex: 1 1 320px;
-  min-width: 240px;
+.place-hero-content { padding: 46px 0; }
+.place-hero h1 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 6px;
 }
-.place-photo-panel-media img {
+
+/* line-height:0 so this wrapper's box matches the <img> inside it
+   exactly, with no stray whitespace gap beneath it — it has to, since
+   it's also renderNumberedPeople's positioning context (percentage
+   left/top on each marker, relative to this element's own bounds). */
+.place-hero-media { position: relative; line-height: 0; }
+.place-hero-media img {
   width: 100%;
   height: auto;
-  max-height: 520px;
-  object-fit: cover;
   display: block;
   cursor: zoom-in;
 }
+.place-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 17, 13, 0.35) 0%, rgba(14, 17, 13, 0.28) 35%, rgba(14, 17, 13, 0.6) 65%, rgba(14, 17, 13, 0.94) 100%);
+  /* Sits on top of the <img> in paint order (later in the DOM,
+     absolutely positioned over it) — without this, it silently
+     intercepts every click/tap meant for the photo underneath,
+     breaking the click-to-zoom behaviour renderZoomableImage wires up
+     directly on that <img>. Caught by an actual click in testing, not
+     by eye — the scrim looks identical either way. */
+  pointer-events: none;
+}
+.place-hero.has-photo {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.place-hero.has-photo .place-hero-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0 0 40px;
+}
+
 /* Visible cue that the photo is clickable to zoom — cursor: zoom-in
    alone isn't enough, since there's no hover state at all on a
    touchscreen, which is exactly where zooming into detail is most
@@ -1482,31 +1538,27 @@ a.chronology-year:hover { text-decoration: underline; }
   border-radius: 8px;
 }
 .place-names-status { font-size: 0.85rem; font-weight: 600; color: var(--ink); margin: 10px 0 0; }
-.place-photo-panel-info {
-  flex: 1 1 260px;
-  padding: 24px 26px;
+/* Plain facts line underneath the hero — category/date/location/credit,
+   one sentence, no extra box or glass — replaces the old dark-glass
+   "photo + caption" panel's info column. The caption itself isn't
+   repeated here: it's already the page's <h1>, in the hero above. */
+.place-photo-facts {
+  max-width: 900px;
+  margin: 0 auto 36px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
 }
-.place-photo-panel-caption {
-  font-family: var(--font-head);
-  font-size: 1.15rem;
-  margin: 0 0 4px;
-}
-.place-photo-panel-datelocation {
-  color: #e7efe6;
-  font-size: 0.88rem;
-  font-weight: 600;
-  margin: 0 0 4px;
-}
-.place-photo-panel-meta {
-  color: #c7d9c9;
-  font-size: 0.72rem;
+.place-photo-facts-text {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
   margin: 0;
 }
 .place-photo-panel-ref {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 0.72rem;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
   font-family: ui-monospace, "SF Mono", "Courier New", monospace;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
+  opacity: 0.75;
 }
 .place-photo-panel-link {
   display: inline-block;
@@ -1531,10 +1583,6 @@ a.chronology-year:hover { text-decoration: underline; }
   transition: filter 0.15s ease;
 }
 .place-mini-map:hover { filter: saturate(1.1) brightness(1.03); }
-
-@media (max-width: 640px) {
-  .place-photo-panel { flex-direction: column; }
-}
 
 /* History — its own full-width, light, readable section (below the
    photo, above "Know more") rather than crammed into the facts
