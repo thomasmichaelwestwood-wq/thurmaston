@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="32" fill="#1f4d3a"/>
-  <text x="32" y="32" text-anchor="middle" dominant-baseline="central"
-        font-family="Georgia, 'Times New Roman', serif" font-weight="bold"
-        font-size="30" fill="#f6ead2">Th</text>
+  <!-- Thin SVG wrapper around the real logo artwork (favicon.png) —
+       the illustration itself isn't vector, so this just lets every
+       page's existing <link rel="icon" href="favicon.svg"> keep
+       working unchanged for browsers that prefer an SVG favicon. -->
+  <image href="favicon.png" width="64" height="64"/>
 </svg>

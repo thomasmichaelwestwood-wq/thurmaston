@@ -292,18 +292,17 @@ html.unlocked #coming-soon-gate { display: none; }
   flex-shrink: 0;
 }
 
+/* The real logo (images/brand-mark.webp) — was a plain "Th" text
+   monogram in a circle, a placeholder from before the site had a
+   designed mark. The artwork is already circular with transparent
+   corners; object-fit/border-radius here are just a safety net if a
+   future replacement image isn't pre-cropped the same way. */
 .brand-mark {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--green-900);
-  color: var(--gold-100);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-head);
-  font-weight: bold;
-  font-size: 18px;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .brand-text {
@@ -2454,7 +2453,7 @@ a.chronology-year:hover { text-decoration: underline; }
    headroom, font-metric differences eat the margin fast. */
 @media (max-width: 560px) {
   .brand { gap: 6px; }
-  .brand-mark { width: 32px; height: 32px; font-size: 15px; }
+  .brand-mark { width: 32px; height: 32px; }
   .brand-text small { display: none; }
   .brand-text { font-size: 0.9rem; }
   .nav-toggle, .search-btn { font-size: 0; padding: 10px; gap: 0; }
@@ -2466,7 +2465,7 @@ a.chronology-year:hover { text-decoration: underline; }
    and gaps, plus the brand mark/text one size down again. */
 @media (max-width: 340px) {
   .site-header .container { padding-left: 12px; padding-right: 12px; gap: 6px; }
-  .brand-mark { width: 28px; height: 28px; font-size: 13px; }
+  .brand-mark { width: 28px; height: 28px; }
   .brand-text { font-size: 0.8rem; }
   .nav-toggle, .search-btn { padding: 8px; }
 }
